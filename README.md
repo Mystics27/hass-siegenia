@@ -11,6 +11,7 @@ Diese Integration ermöglicht die vollständige Steuerung von Siegenia-Geräten 
 ## 🎯 Unterstützte Geräte
 
 - **AEROPAC IE SMART** ✅ (getestet)
+- **AEROPAC SMART** ✅ (getestet)
 - AEROMAT VT 
 - DRIVE axxent Family
 - SENSOAIR
