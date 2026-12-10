@@ -2,368 +2,154 @@
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/custom-components/hacs)
 [![GitHub release](https://img.shields.io/github/release/Mystics27/hass-siegenia)](https://github.com/Mystics27/hass-siegenia/releases)
-[![GitHub license](https://img.shields.io/github/license/Mystics27/hass-siegenia)](https://github.com/Mystics27/hass-siegenia/blob/main/LICENSE)
 
-Home Assistant Custom Integration für **Siegenia AEROPAC IE SMART** Wandlüfter und andere Siegenia Klimageräte.
-
-Diese Integration ermöglicht die vollständige Steuerung von Siegenia-Geräten über Home Assistant via WebSocket-Verbindung.
+Home Assistant Custom Integration für **Siegenia** Lüftungsgeräte (AEROPAC, AEROTUBE,
+AEROPLUS, AEROVITAL, AEROMAT VT, …) – Steuerung über die native WebSocket-Schnittstelle
+der Geräte, ohne Cloud und ohne Umwege über die Siegenia-App.
 
 ## 🎯 Unterstützte Geräte
 
-- **AEROPAC IE SMART** ✅ (getestet)
-- **AEROPAC SMART** ✅ (getestet)
-- AEROMAT VT 
-- DRIVE axxent Family
-- SENSOAIR
-- AEROVITAL ambience
-- MHS Family
-- AEROTUBE
-- Universal Module
+| Typ | Nr. | Unterstützt | Besonderheiten |
+|-----|-----|-------------|----------------|
+| AEROPAC | 1 | ✅ | Stufen 0–7 |
+| AEROMAT VT | 2 | ✅ | Leistung in % |
+| DRIVE axxent Family | 3 | ⚠️ | nur Status |
+| SENSOAIR | 4 | ⚠️ | nur Status |
+| AEROVITAL ambience | 5 | ✅ | Leistung %, Betriebsart |
+| MHS Family | 6 | ⚠️ | nur Status |
+| ACS | 7 | ⚠️ | nur Status |
+| AEROTUBE | 8 | ✅ | Leistung %, Betriebsart IN/OUT/IN_OUT/AUTO |
+| GENIUS B | 9 | ⚠️ | veraltet → Universal Module |
+| Universal Module | 10 | ⚠️ | nur Status |
+| enOcean Converter | 11 | ⚠️ | nur Status |
+| VT Upgrade | 12 | ✅ | Leistung %, Betriebsart |
+| DRIVE CL | 13 | ⚠️ | nur Status |
+| AEROPLUS | 14 | ✅ | Leistung %, Betriebsart inkl. Wärmerückgewinnung |
 
-*Basierend auf dem bewährten ioBroker Siegenia Adapter*
+Die Unterstützung wird **automatisch** anhand des Gerätetyps (`getDevice` → `type`)
+erkannt – es muss nichts eingestellt werden.
 
 ## ✨ Features
 
 ### 🌀 Lüftersteuerung
-- **Ein/Aus-Steuerung** über Fan Entity
-- **Direkte Stufenauswahl 0-7** über Number Entity (empfohlen)
-- **Prozentuale Steuerung** 0-100% über Fan Entity
-- **Echtzeit-Updates** über WebSocket
+- **Fan-Entity**: Ein/Aus, Geschwindigkeit in %, Preset-Modi
+- **Number-Entity**: direkte Stufeneinstellung (AEROPAC: 0–7) bzw. Leistung in % (AEROTUBE/AEROPLUS)
+- **Select-Entity**: Betriebsart
+  - `IN` – nur Zuluft (Sommerbetrieb)
+  - `OUT` – nur Abluft
+  - `IN_OUT` – Zu- und Abluft
+  - `IN_OUT_WRG` – Zu- und Abluft mit **Wärmerückgewinnung**
+  - `AUTO` – Automatik (nur AEROPLUS)
+- **Switch-Entities**: Automatikmodus, Nachtkühlung
 
-### 📊 Zusätzliche Informationen
-- Aktuelle Lüfterstufe und Stufenname
-- Gerätestatus (aktiv/inaktiv)
-- Timer-Informationen (falls verfügbar)
-- Warnungen und Fehlermeldungen
-- Geräte-Informationen (Version, Seriennummer, etc.)
+### 📊 Sensoren
+- Temperatur innen / außen
+- Luftfeuchtigkeit innen / außen
+- CO₂, VOC, Luftqualität
+- Maximaler Luftstrom (m³/h)
+- Timer-Restlaufzeit
 
 ### 🔧 Services
-- `siegenia.set_fan_level`: Direkte Stufeneinstellung (0-7)
+- `siegenia.set_fan_level` (0–7)
+- `siegenia.set_fan_power` (0–100 %)
+- `siegenia.set_fan_mode` (IN/OUT/IN_OUT/IN_OUT_WRG/AUTO)
+- `siegenia.set_automode`
+- `siegenia.set_night_cooling`
 
 ## 📦 Installation
 
-### Option 1: HACS (empfohlen)
+### HACS (empfohlen)
+1. HACS installieren
+2. HACS → Integrationen → ⋮ → Custom repositories
+3. `https://github.com/Mystics27/hass-siegenia` hinzufügen, Kategorie: *Integration*
+4. „Siegenia" installieren
+5. Home Assistant neu starten
 
-1. Stellen Sie sicher, dass [HACS](https://hacs.xyz/) installiert ist
-2. Gehen Sie zu HACS → Integrationen
-3. Klicken Sie auf die drei Punkte (⋮) → Custom repositories
-4. Fügen Sie hinzu: `https://github.com/Mystics27/hass-siegenia`
-5. Kategorie: `Integration`
-6. Installieren Sie "Siegenia"
-7. **Starten Sie Home Assistant neu**
-
-### Option 2: Manuelle Installation
-
-1. Laden Sie die neueste Version von den [Releases](https://github.com/Mystics27/hass-siegenia/releases) herunter
-2. Entpacken Sie die Dateien nach `custom_components/siegenia/`
-3. **Starten Sie Home Assistant neu**
-
-### Dateistruktur nach Installation
-```
-custom_components/siegenia/
-├── translations/
-    ├── de.json
-    ├── en.json
-├── __init__.py
-├── config_flow.py
-├── const.py
-├── coordinator.py
-├── device.py
-├── fan.py
-├── manifest.json
-├── number.py
-├── services.py
-└── services.yaml
-```
+### Manuell
+Release herunterladen und nach `custom_components/siegenia/` entpacken, HA neu starten.
 
 ## ⚙️ Konfiguration
 
-### Integration hinzufügen
+Einstellungen → Geräte & Services → Integration hinzufügen → „Siegenia"
 
-1. Gehen Sie zu **Einstellungen** → **Geräte & Services**
-2. Klicken Sie **+ Integration hinzufügen**
-3. Suchen Sie nach **"Siegenia"**
-4. Geben Sie Ihre Gerätedaten ein:
+| Feld | Beschreibung | Standard |
+|------|--------------|----------|
+| IP-Adresse | IP des Geräts | – |
+| Port | WebSocket-Port | 443 |
+| Benutzername | Login | admin |
+| Passwort | Login | 0000 |
+| SSL verwenden | WSS aktivieren | ✅ |
 
-| Feld | Beschreibung | Beispiel |
-|------|-------------|----------|
-| **IP-Adresse** | IP Ihres Siegenia Geräts | `192.168.1.123` |
-| **Port** | WebSocket Port | `443` (Standard) |
-| **Benutzername** | Login-Benutzername | `admin` |
-| **Passwort** | Login-Passwort | `0000` |
-| **SSL verwenden** | HTTPS/WSS aktivieren | ✅ (empfohlen) |
+## 🎮 Entities
 
-### Standardanmeldedaten
-Falls Sie die Anmeldedaten nicht geändert haben, versuchen Sie:
-- **Benutzername**: `admin` oder `user`
-- **Passwort**: `0000`, `admin` oder Ihr WLAN-Passwort
+| Platform | Entity | Bedeutung |
+|----------|--------|-----------|
+| `fan` | Lüfter | Ein/Aus, %, Preset |
+| `number` | Lüfterstufe / Lüfterleistung | 0–7 bzw. 0–100 % |
+| `select` | Betriebsart | IN / OUT / IN_OUT / IN_OUT_WRG / AUTO |
+| `switch` | Automatikmodus | on/off |
+| `switch` | Nachtkühlung | on/off |
+| `sensor` | Temperatur innen/außen | °C |
+| `sensor` | Luftfeuchtigkeit innen/außen | % |
+| `sensor` | CO₂ / VOC / Luftqualität | – |
+| `sensor` | Maximaler Luftstrom | m³/h |
+| `sensor` | Timer Restlaufzeit | – |
+| `binary_sensor` | Gerät aktiv | on/off |
 
-## 🎮 Verwendung
-
-### Entities
-
-Nach erfolgreicher Einrichtung erhalten Sie folgende Entities:
-
-#### 🌀 Fan Entity: `fan.aeropac_[name]`
-- Ein/Aus-Buttons
-- Prozentuale Geschwindigkeitsregelung (0-100%)
-- Wird automatisch auf Stufen 0-7 gemappt
-
-#### 🔢 Number Entity: `number.aeropac_[name]_fanlevel` ⭐️ **Empfohlen**
-- **Direkter Stufen-Slider: 0-7**
-- Stufe 0 = Aus
-- Stufen 1-7 = Lüftergeschwindigkeit
-- Viel benutzerfreundlicher!
-
-### Dashboard-Karten
-
-#### Einfache Steuerung
-```yaml
-type: entities
-entities:
-  - entity: number.aeropac_xyz_fanlevel
-    name: "Lüfterstufe"
-  - type: divider
-  - entity: fan.aeropac_xyz
-    attribute: fan_level_name
-    name: "Aktuelle Stufe"
-  - entity: fan.aeropac_xyz
-    attribute: device_active
-    name: "Gerät aktiv"
-```
-
-#### Erweiterte Karte
-```yaml
-type: custom:mushroom-entity-card
-entity: number.aeropac_xyz_fanlevel
-name: Wandlüfter
-icon: mdi:fan
-tap_action:
-  action: more-info
-```
-
-## 🤖 Automationen
-
-### Lüfter bei hoher Luftfeuchtigkeit
+### Beispiel: Wärmerückgewinnung im Winter, nur Zuluft im Sommer
 ```yaml
 automation:
-  - alias: "Lüfter bei hoher Luftfeuchtigkeit"
+  - alias: "Lüftung WRG im Winter / Zuluft im Sommer"
     trigger:
-      - platform: numeric_state
-        entity_id: sensor.humidity_bathroom
-        above: 70
-    action:
-      - service: number.set_value
-        target:
-          entity_id: number.aeropac_xyz_fanlevel
-        data:
-          value: 4  # Stufe 4
-```
-
-### Nachtmodus (leise Stufe)
-```yaml
-automation:
-  - alias: "Lüfter Nachtmodus"
-    trigger:
-      - platform: time
-        at: "22:00:00"
-    action:
-      - service: number.set_value
-        target:
-          entity_id: number.aeropac_xyz_fanlevel
-        data:
-          value: 1  # Leise Stufe 1
-```
-
-### Lüfter ausschalten bei geschlossenem Fenster
-```yaml
-automation:
-  - alias: "Lüfter aus bei geschlossenem Fenster"
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.window_bathroom
-        to: "off"
-        for: "00:05:00"  # 5 Minuten geschlossen
-    action:
-      - service: number.set_value
-        target:
-          entity_id: number.aeropac_xyz_fanlevel
-        data:
-          value: 0  # Ausschalten
-```
-
-### Adaptive Lüftung basierend auf CO2
-```yaml
-automation:
-  - alias: "Adaptive Lüftung CO2"
-    trigger:
-      - platform: numeric_state
-        entity_id: sensor.co2_level
+      - platform: template
+        value_template: "{{ states('sensor.aeroplus_temperature_outdoor') | float(0) < 15 }}"
     action:
       - choose:
           - conditions:
-              - condition: numeric_state
-                entity_id: sensor.co2_level
-                below: 600
+              - condition: template
+                value_template: "{{ states('sensor.aeroplus_temperature_outdoor') | float(0) < 15 }}"
             sequence:
-              - service: number.set_value
-                target:
-                  entity_id: number.aeropac_xyz_fanlevel
-                data:
-                  value: 1
-          - conditions:
-              - condition: numeric_state
-                entity_id: sensor.co2_level
-                above: 800
-            sequence:
-              - service: number.set_value
-                target:
-                  entity_id: number.aeropac_xyz_fanlevel
-                data:
-                  value: 5
+              - service: select.select_option
+                target: { entity_id: select.aeroplus_fan_mode }
+                data: { option: "IN_OUT_WRG" }
         default:
-          - service: number.set_value
-            target:
-              entity_id: number.aeropac_xyz_fanlevel
-            data:
-              value: 3
-```
-
-## 🔧 Services
-
-### `siegenia.set_fan_level`
-Direkte Lüfterstufe setzen (0-7):
-
-```yaml
-service: siegenia.set_fan_level
-target:
-  entity_id: fan.aeropac_xyz
-data:
-  level: 3
+          - service: select.select_option
+            target: { entity_id: select.aeroplus_fan_mode }
+            data: { option: "IN" }
 ```
 
 ## 🐛 Troubleshooting
 
-### Debug-Logging aktivieren
-```yaml
-# configuration.yaml
-logger:
-  default: warning
-  logs:
-    custom_components.siegenia: debug
-```
+**„Device registry field model must be a string, got int"**
+Diese Meldung ist mit Version 2.0.0 behoben. Update einspielen, Integration neu laden
+(ggf. Gerät in der Geräteübersicht einmal löschen und neu anlegen).
 
-### Häufige Probleme
+**„Failed to login to device"**
+Benutzername/Passwort prüfen (`admin`/`0000`, `user`/`0000`, WLAN-Passwort), Port 443
+(default) bzw. 80/8080 testen, SSL testweise deaktivieren.
 
-#### ❌ "Failed to login to device"
-**Lösungen:**
-- IP-Adresse überprüfen: `ping 192.168.1.88`
-- Standard-Anmeldedaten testen:
-  - `admin` / `0000`
-  - `user` / `0000` 
-  - `admin` / `admin`
-- Port ändern: `80` oder `8080` versuchen
-- SSL deaktivieren für Test
-
-#### ❌ "Cannot connect to device"
-**Lösungen:**
-- Netzwerk-Konnektivität prüfen
-- Firewall-Einstellungen überprüfen
-- Gerät neustarten
-- Anderen Port versuchen
-
-#### ❌ "Entity erscheint nicht"
-**Lösungen:**
-- Home Assistant Logs überprüfen
-- Integration entfernen und neu hinzufügen
-- `custom_components/siegenia/` Ordner-Berechtigung prüfen
-
-### Erweiterte Diagnostik
-```bash
-# WebSocket-Verbindung mit wscat testen (falls installiert)
-wscat -c wss://192.168.1.123:443/WebSocket --no-check
-```
-
-## 📋 Technische Details
-
-### Unterstützte Lüfterstufen (AEROPAC)
-| Stufe | Beschreibung |
-|-------|-------------|
-| 0 | Aus |
-| 1 | Stufe 1 (sehr leise) |
-| 2 | Stufe 2 |
-| 3 | Stufe 3 |
-| 4 | Stufe 4 |
-| 5 | Stufe 5 |
-| 6 | Stufe 6 |
-| 7 | Stufe 7 (maximum) |
-
-### WebSocket-Kommunikation
-- **Protokoll**: WSS (HTTPS WebSocket) oder WS
-- **Port**: 443 (SSL) oder 80/8080 (unverschlüsselt)
-- **Authentifizierung**: Benutzername/Passwort
-- **Updates**: Real-time via WebSocket-Callbacks
-
-## 🚀 Erweiterungsideen
-
-Diese Integration kann in Zukunft erweitert werden für:
-
-- [ ] **Timer-Steuerung** (Timer setzen/stoppen)
-- [ ] **Sensor-Entities** (Temperatur, Luftfeuchtigkeit, CO2)
-- [ ] **Beleuchtungssteuerung** (für AEROVITAL Modelle)
-- [ ] **Erweiterte Gerätetypen** (AEROTUBE, MHS Family, etc.)
-- [ ] **Wartungshinweise** (Filterwechsel-Erinnerungen)
-
-## 💡 Beitragen
-
-Beiträge sind willkommen! Bitte:
-
-1. Forken Sie das Repository
-2. Erstellen Sie einen Feature-Branch
-3. Committen Sie Ihre Änderungen
-4. Erstellen Sie einen Pull Request
-
-### Entwicklung
-```bash
-# Repository klonen
-git clone https://github.com/Mystics27/hass-siegenia.git
-cd hass-siegenia
-
-# Entwicklungsumgebung
-pip install -r requirements_dev.txt
-```
+**Keine Sensoren?**
+Gerätetyp wird aus `getDevice` gelesen. Bitte Debug-Log posten
+(`custom_components.siegenia: debug`) – das Gerät muss mit `getDeviceState`/`getDeviceParams`
+Daten liefern.
 
 ## 📝 Changelog
 
-### v1.0.0
-- ✅ Initiale Version
-- ✅ Fan Entity mit Ein/Aus und Geschwindigkeitssteuerung
-- ✅ Number Entity für direkte Stufenauswahl (0-7)
-- ✅ WebSocket-Kommunikation
-- ✅ Real-time Updates
-- ✅ Konfiguration über UI
+### v2.0.0
+- 🐛 **Fix:** Device Registry akzeptiert wieder Integer-Modelle (HA 2026.12)
+- ✨ AEROTUBE / AEROPLUS / AEROVITAL Unterstützung (Leistung %, Betriebsart)
+- ✨ Select-Entity für Betriebsart (inkl. `IN_OUT_WRG` = Wärmerückgewinnung)
+- ✨ Switch-Entities für Automatikmodus und Nachtkühlung
+- ✨ Sensoren für Temperatur/Feuchte/CO₂/VOC/Luftstrom
+- ✨ Live-Push-Nachrichten des Geräts werden jetzt verarbeitet
+- ✨ Services für Leistung, Betriebsart, Automatikmodus, Nachtkühlung
+- ✨ Neuer Service-Resolver (Entities werden dem richtigen Gerät zugeordnet)
+- 📚 Neue README
 
-## 📄 Lizenz
-
-MIT License - siehe [LICENSE](LICENSE) Datei.
+## 💡 Beitragen
+Fork → Branch → Commit → Pull Request. Issue bitte mit HA-Version, Gerätemodell und Debug-Log
+melden.
 
 ## 🏆 Credits
-
-- Basierend auf dem [ioBroker Siegenia Adapter](https://github.com/Apollon77/ioBroker.siegenia) von Apollon77
-- WebSocket-Implementierung portiert von Node.js zu Python
-- Home Assistant Integration erstellt mit ❤️
-
-## 💬 Support
-
-Bei Problemen oder Fragen:
-
-1. **Schauen Sie in die [Issues](https://github.com/Mystics27/hass-siegenia/issues)**
-2. **Erstellen Sie ein neues Issue** mit:
-   - Home Assistant Version
-   - Siegenia Gerätemodell und Firmware
-   - Debug-Logs (siehe Troubleshooting)
-   - Detaillierte Fehlerbeschreibung
-
----
-
-**⭐ Gefällt Ihnen diese Integration? Geben Sie diesem Repository einen Stern!**
+- [ioBroker Siegenia Adapter](https://github.com/Apollon77/ioBroker.siegenia) von Apollon77
+  (Mapping der Gerätetypen, Felder und Betriebsarten)

@@ -1,26 +1,57 @@
-
 {
   "config": {
     "step": {
       "user": {
-        "title": "SIEGENIA Gerät hinzufügen",
-        "description": "Verbindung zu einem SIEGENIA Gerät herstellen",
+        "title": "Siegenia",
+        "description": "Verbindungsdaten zum Siegenia-Gerät",
         "data": {
-          "host": "Host/IP",
-          "use_ssl": "SSL verwenden (wss://)",
+          "host": "IP-Adresse",
           "port": "Port",
           "username": "Benutzername",
-          "password": "Kennwort"
+          "password": "Passwort",
+          "use_ssl": "SSL verwenden"
         }
       }
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Authentifizierung fehlgeschlagen",
-      "unknown": "Unbekannter Fehler aufgetreten"
+      "invalid_auth": "Ungültige Zugangsdaten",
+      "unknown": "Unbekannter Fehler"
     },
     "abort": {
-      "already_configured": "Ger#t wurde bereits hinzugefügt"
+      "already_configured": "Gerät ist bereits konfiguriert"
+    }
+  },
+  "entity": {
+    "fan": {
+      "fan": { "name": "Lüfter" },
+      "fan_mode": { "name": "Betriebsart" }
+    },
+    "number": {
+      "fan_level": { "name": "Lüfterstufe" },
+      "fan_power": { "name": "Lüfterleistung" }
+    },
+    "select": {
+      "fan_mode": { "name": "Betriebsart" }
+    },
+    "switch": {
+      "automode": { "name": "Automatikmodus" },
+      "night_cooling": { "name": "Nachtkühlung" }
+    },
+    "sensor": {
+      "temperature_indoor": { "name": "Temperatur innen" },
+      "temperature_outdoor": { "name": "Temperatur außen" },
+      "humidity_indoor": { "name": "Luftfeuchtigkeit innen" },
+      "humidity_outdoor": { "name": "Luftfeuchtigkeit außen" },
+      "co2": { "name": "CO2" },
+      "co2_alt": { "name": "CO2 (alternativ)" },
+      "voc": { "name": "VOC" },
+      "air_quality": { "name": "Luftqualität" },
+      "max_airflow": { "name": "Maximaler Luftstrom" },
+      "timer_remaining": { "name": "Timer Restlaufzeit" }
+    },
+    "binary_sensor": {
+      "device_active": { "name": "Gerät aktiv" }
     }
   }
 }

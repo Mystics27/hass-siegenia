@@ -1,4 +1,3 @@
-
 {
   "config": {
     "step": {
@@ -21,6 +20,81 @@
     },
     "abort": {
       "already_configured": "Device is already configured"
+    }
+  },
+  "entity": {
+    "fan": {
+      "fan": {
+        "name": "Fan"
+      },
+      "fan_mode": {
+        "name": "Fan mode"
+      }
+    },
+    "number": {
+      "fan_level": {
+        "name": "Fan level"
+      },
+      "fan_power": {
+        "name": "Fan power"
+      }
+    },
+    "select": {
+      "fan_mode": {
+        "name": "Fan mode",
+        "state": {
+          "IN": "Supply air only",
+          "OUT": "Extract air only",
+          "IN_OUT": "Supply and extract air",
+          "IN_OUT_WRG": "Supply and extract air with heat recovery",
+          "AUTO": "Automatic"
+        }
+      }
+    },
+    "switch": {
+      "automode": {
+        "name": "Automatic mode"
+      },
+      "night_cooling": {
+        "name": "Night cooling"
+      }
+    },
+    "sensor": {
+      "temperature_indoor": {
+        "name": "Temperature indoor"
+      },
+      "temperature_outdoor": {
+        "name": "Temperature outdoor"
+      },
+      "humidity_indoor": {
+        "name": "Humidity indoor"
+      },
+      "humidity_outdoor": {
+        "name": "Humidity outdoor"
+      },
+      "co2": {
+        "name": "CO₂"
+      },
+      "co2_alt": {
+        "name": "CO₂ (alternative)"
+      },
+      "voc": {
+        "name": "VOC"
+      },
+      "air_quality": {
+        "name": "Air quality"
+      },
+      "max_airflow": {
+        "name": "Maximum airflow"
+      },
+      "timer_remaining": {
+        "name": "Timer remaining time"
+      }
+    },
+    "binary_sensor": {
+      "device_active": {
+        "name": "Device active"
+      }
     }
   }
 }

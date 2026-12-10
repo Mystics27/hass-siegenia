@@ -1,12 +1,93 @@
 set_fan_level:
-  name: Set Fan Level
-  description: Set the exact fan level (0-7) for AEROPAC devices
+  name: Lüfterstufe setzen
+  description: Setzt die exakte Lüfterstufe (0-7) eines AEROPAC-Geräts.
   target:
     entity:
       domain: fan
       integration: siegenia
   fields:
     level:
-      name: Fan Level
-      description: Fan level from 0 (off) to 7 (maximum)
+      name: Stufe
+      description: Lüfterstufe von 0 (aus) bis 7 (maximal).
       required: true
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 7
+          step: 1
+
+set_fan_power:
+  name: Lüfterleistung setzen
+  description: Setzt die Lüfterleistung in Prozent (AEROTUBE/AEROPLUS).
+  target:
+    entity:
+      domain: fan
+      integration: siegenia
+  fields:
+    percent:
+      name: Prozent
+      description: Lüfterleistung von 0 bis 100 Prozent.
+      required: true
+      example: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+
+set_fan_mode:
+  name: Betriebsart setzen
+  description: >-
+    Setzt die Betriebsart: IN (nur Zuluft), OUT (nur Abluft), IN_OUT (beides),
+    IN_OUT_WRG (Wärmerückgewinnung) oder AUTO.
+  target:
+    entity:
+      domain: fan
+      integration: siegenia
+  fields:
+    mode:
+      name: Betriebsart
+      description: Die gewünschte Betriebsart.
+      required: true
+      example: IN_OUT_WRG
+      selector:
+        select:
+          options:
+            - IN
+            - OUT
+            - IN_OUT
+            - IN_OUT_WRG
+            - AUTO
+
+set_automode:
+  name: Automatikmodus
+  description: Schaltet den Automatikmodus ein oder aus.
+  target:
+    entity:
+      domain: fan
+      integration: siegenia
+  fields:
+    enabled:
+      name: Aktiviert
+      description: true = aktiv, false = inaktiv.
+      required: true
+      example: true
+      selector:
+        boolean:
+
+set_night_cooling:
+  name: Nachtkühlung
+  description: Schaltet die Nachtkühlung ein oder aus.
+  target:
+    entity:
+      domain: fan
+      integration: siegenia
+  fields:
+    enabled:
+      name: Aktiviert
+      description: true = aktiv, false = inaktiv.
+      required: true
+      example: false
+      selector:
+        boolean:

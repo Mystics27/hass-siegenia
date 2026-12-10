@@ -10,9 +10,12 @@ from typing import Any, Callable
 import aiohttp
 from aiohttp import ClientSession, ClientWebSocketResponse
 
-from .const import WS_HEARTBEAT_INTERVAL, WS_TIMEOUT
+from .const import FAN_MODES, WS_HEARTBEAT_INTERVAL, WS_TIMEOUT
 
 _LOGGER = logging.getLogger(__name__)
+
+# Commands the device pushes on its own
+PUSH_COMMANDS = ("deviceParams", "deviceState", "deviceInfo")
 
 
 class SiegeniaDevice:
@@ -32,7 +35,7 @@ class SiegeniaDevice:
         self.username = username
         self.password = password
         self.use_ssl = use_ssl
-        
+
         self._session: ClientSession | None = None
         self._websocket: ClientWebSocketResponse | None = None
         self._request_id = 0
@@ -54,31 +57,27 @@ class SiegeniaDevice:
 
         protocol = "wss" if self.use_ssl else "ws"
         url = f"{protocol}://{self.host}:{self.port}/WebSocket"
-        
-        # SSL context that accepts self-signed certificates
+
         ssl_context = None
         if self.use_ssl:
             ssl_context = ssl.create_default_context()
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
-        
+
         try:
             self._websocket = await self._session.ws_connect(
                 url,
                 ssl=ssl_context,
                 origin=f"{protocol}://{self.host}:{self.port}",
                 timeout=aiohttp.ClientTimeout(total=WS_TIMEOUT),
-                headers={"User-Agent": "Home Assistant Siegenia Integration"}
+                headers={"User-Agent": "Home Assistant Siegenia Integration"},
             )
-            
-            # Start heartbeat
+
             self._heartbeat_task = asyncio.create_task(self._heartbeat_loop())
-            
-            # Start message listener
             asyncio.create_task(self._listen_for_messages())
-            
+
             _LOGGER.info("Connected to Siegenia device at %s:%s", self.host, self.port)
-            
+
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             _LOGGER.error("Failed to connect to %s:%s - %s", self.host, self.port, err)
             await self.disconnect()
@@ -96,11 +95,11 @@ class SiegeniaDevice:
 
         if self._websocket and not self._websocket.closed:
             await self._websocket.close()
-            
+
         if self._session:
             await self._session.close()
             self._session = None
-            
+
         self._websocket = None
         self._token = None
 
@@ -112,34 +111,31 @@ class SiegeniaDevice:
                 "user": self.username,
                 "password": self.password,
                 "long_life": False,
-                "id": self._get_next_request_id()
+                "id": self._get_next_request_id(),
             }
-            
-            # Create future for response
-            future = asyncio.Future()
+
+            future: asyncio.Future = asyncio.Future()
             self._awaiting_responses[request["id"]] = future
 
-            # Send request
             await self._websocket.send_str(json.dumps(request))
             _LOGGER.debug("Sent login request: %s", json.dumps(request))
-            
-            # Wait for response
+
             response = await asyncio.wait_for(future, timeout=WS_TIMEOUT)
-            
+
             if response.get("status") == "ok" and "data" in response:
                 self._token = response["data"].get("token")
                 _LOGGER.info("Successfully logged in to device %s", self.host)
                 return True
-            else:
-                _LOGGER.error("Login failed: %s", response.get("status", "Unknown error"))
-                return False
-                
-        except Exception as err:
+
+            _LOGGER.error("Login failed: %s", response.get("status", "Unknown error"))
+            return False
+
+        except Exception as err:  # pylint: disable=broad-except
             _LOGGER.error("Login error: %s", err)
             return False
 
     async def get_device_info(self) -> dict[str, Any]:
-        """Get device information."""
+        """Get device information (getDevice)."""
         response = await self._send_request("getDevice")
         if response.get("status") == "ok" and "data" in response:
             self._device_info = response["data"]
@@ -147,79 +143,109 @@ class SiegeniaDevice:
         return {}
 
     async def get_device_params(self) -> dict[str, Any]:
-        """Get device parameters."""
+        """Get device parameters (getDeviceParams)."""
         response = await self._send_request("getDeviceParams")
         if response.get("status") == "ok" and "data" in response:
             return response["data"]
         return {}
 
     async def get_device_state(self) -> dict[str, Any]:
-        """Get device state."""
+        """Get device state (getDeviceState)."""
         response = await self._send_request("getDeviceState")
         if response.get("status") == "ok" and "data" in response:
             return response["data"]
         return {}
 
-    async def set_device_active(self, active: bool) -> bool:
-        """Turn device on/off."""
-        params = {"devicestate": {"deviceactive": active}}
+    async def get_device_details(self) -> dict[str, Any]:
+        """Get device details (not supported by every device)."""
+        try:
+            response = await self._send_request("getDeviceDetails")
+        except Exception as err:  # pylint: disable=broad-except
+            _LOGGER.debug("getDeviceDetails not supported: %s", err)
+            return {}
+        if response.get("status") == "ok" and "data" in response:
+            return response["data"]
+        return {}
+
+    # ------------------------------------------------------------------
+    # Writing
+    # ------------------------------------------------------------------
+
+    async def set_device_params(self, params: dict[str, Any]) -> bool:
+        """Write arbitrary device parameters."""
         response = await self._send_request("setDeviceParams", params)
         return response.get("status") == "ok"
 
+    async def set_device_active(self, active: bool) -> bool:
+        """Turn device on/off."""
+        return await self.set_device_params({"devicestate": {"deviceactive": active}})
+
     async def set_fan_level(self, level: int) -> bool:
-        """Set fan level (0-7)."""
+        """Set fan level (0-7, AEROPAC)."""
         if not 0 <= level <= 7:
             raise ValueError("Fan level must be between 0 and 7")
-            
-        params = {"fanlevel": level}
-        response = await self._send_request("setDeviceParams", params)
-        return response.get("status") == "ok"
+        return await self.set_device_params({"fanlevel": level})
+
+    async def set_fan_power(self, percent: int) -> bool:
+        """Set fan power in percent (AEROTUBE/AEROPLUS/...)."""
+        if not 0 <= percent <= 100:
+            raise ValueError("Fan power must be between 0 and 100")
+        return await self.set_device_params({"fanpower": percent})
+
+    async def set_fan_mode(self, mode: str) -> bool:
+        """Set the fan mode (IN/OUT/IN_OUT/IN_OUT_WRG/AUTO)."""
+        if mode not in FAN_MODES:
+            raise ValueError(f"Unknown fan mode: {mode}")
+        return await self.set_device_params({"fanmode": FAN_MODES[mode]})
+
+    async def set_automode(self, active: bool) -> bool:
+        """Enable/disable the automatic mode."""
+        return await self.set_device_params({"automode": active})
+
+    async def set_night_cooling(self, active: bool) -> bool:
+        """Enable/disable night cooling."""
+        return await self.set_device_params({"night_cooling": active})
 
     def set_data_callback(self, callback: Callable[[dict[str, Any]], None]) -> None:
         """Set callback for data updates."""
         self._data_callback = callback
+
+    # ------------------------------------------------------------------
+    # Internals
+    # ------------------------------------------------------------------
 
     def _get_next_request_id(self) -> int:
         """Get next request ID."""
         self._request_id += 1
         return self._request_id
 
-    async def _send_request(self, command: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Send a request to the device."""
+    async def _send_request(
+        self, command: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Send a request to the device and wait for the response."""
         if not self.is_connected:
             raise ConnectionError("Not connected to device")
 
         request_id = self._get_next_request_id()
-        request = {
-            "command": command,
-            "id": request_id
-        }
-        
+        request: dict[str, Any] = {"command": command, "id": request_id}
+
         if params:
             request["params"] = params
 
-        # Create future for response
-        future = asyncio.Future()
+        future: asyncio.Future = asyncio.Future()
         self._awaiting_responses[request_id] = future
 
         try:
-            # Send request
             await self._websocket.send_str(json.dumps(request))
             _LOGGER.debug("Sent request: %s", json.dumps(request))
-            
-            # Wait for response with timeout
-            response = await asyncio.wait_for(future, timeout=WS_TIMEOUT)
-            return response
-            
+            return await asyncio.wait_for(future, timeout=WS_TIMEOUT)
         except asyncio.TimeoutError:
             _LOGGER.error("Timeout waiting for response to request %s", request_id)
-            if request_id in self._awaiting_responses:
-                del self._awaiting_responses[request_id]
+            self._awaiting_responses.pop(request_id, None)
             raise
         except Exception as err:
             _LOGGER.error("Error sending request: %s", err)
-            if request_id in self._awaiting_responses:
-                del self._awaiting_responses[request_id]
+            self._awaiting_responses.pop(request_id, None)
             raise
 
     async def _listen_for_messages(self) -> None:
@@ -239,21 +265,33 @@ class SiegeniaDevice:
                 elif msg.type == aiohttp.WSMsgType.CLOSE:
                     _LOGGER.info("WebSocket connection closed")
                     break
-        except Exception as err:
+        except Exception as err:  # pylint: disable=broad-except
             _LOGGER.error("Error in message listener: %s", err)
 
     async def _handle_message(self, data: dict[str, Any]) -> None:
         """Handle incoming WebSocket message."""
         message_id = data.get("id")
-        
-        # Handle response to our request
-        if message_id and message_id in self._awaiting_responses:
+        command = data.get("command")
+
+        # 1) Explicit push commands are always handled as live data
+        if command in PUSH_COMMANDS:
+            if self._data_callback:
+                self._data_callback(data.get("data", {}))
+            return
+
+        # 2) Response to one of our requests
+        if message_id is not None and message_id in self._awaiting_responses:
             future = self._awaiting_responses.pop(message_id)
             if not future.done():
                 future.set_result(data)
-        # Handle unsolicited data updates
-        elif data.get("command") == "deviceParams" and self._data_callback:
-            self._data_callback(data.get("data", {}))
+            return
+
+        # 3) Everything else is an unsolicited update (the device sends
+        #    these without a "command" field). Treat it as deviceParams.
+        if data.get("data"):
+            _LOGGER.debug("Unsolicited update received")
+            if self._data_callback:
+                self._data_callback(data["data"])
 
     async def _heartbeat_loop(self) -> None:
         """Send periodic heartbeat to keep connection alive."""
@@ -264,6 +302,6 @@ class SiegeniaDevice:
                     await self._send_request("keepAlive", {"extend_session": True})
             except asyncio.CancelledError:
                 break
-            except Exception as err:
+            except Exception as err:  # pylint: disable=broad-except
                 _LOGGER.error("Heartbeat error: %s", err)
                 break
